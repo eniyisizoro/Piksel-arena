@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Piksel Arena · Online RP</title>
+<script src="https://jsdelivr.net"></script>
+<style>
+:root{--bg:#0c0e13;--panel:#161922;--edge:#262b38;--text:#e4e7ef;--muted:#7d8497;--focus:#8fb8ff;--warn:#F5822A;--accent:#2B5FD9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.panel{background:rgba(22,25,34,.95);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+b{color:var(--focus);font-weight:600;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3{margin:0;font-size:14px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#map{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+#map.nav,#map.pan{cursor:grab}
+#map.pan:active{cursor:grabbing}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:2;text-align:center}
+#crossPlus{font-size:24px;line-height:1;color:#fff;font-weight:300;text-shadow:0 0 3px #000,0 0 3px #000}
+#crossLabel{margin-top:2px;background:rgba(0,0,0,.8);padding:1px 5px;border-radius:4px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#info{position:fixed;top:10px;left:10px;width:190px;padding:8px 10px;z-index:4;font-size:12px}
+#info.min>:not(.title){display:none!important}
+.title{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;font-size:12px}
+.title span{color:var(--muted)}
+#bar{height:6px;border-radius:3px;background:#222735;overflow:hidden;margin:4px 0}
+#barFill{height:100%;background:linear-gradient(90deg,#3DBE5C,#5CC8F0);transition:width .25s}
+#status{min-height:16px;font-size:11px;color:var(--warn);margin-top:2px}
+.actions{display:flex;gap:4px;margin-top:6px}
+.btn{flex:1;padding:5px 6px;border:1px solid var(--edge);background:#1d212c;border-radius:7px;cursor:pointer;font-size:11px}
+.btn:hover{border-color:#3a4150}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.danger{color:#ff9a9e}
+.btn.primary{flex:none;padding:9px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;width:100%;font-size:14px}
+.mini{background:none;border:1px solid var(--edge);border-radius:6px;padding:0 6px;cursor:pointer;font-size:11px}
+#zoom{position:fixed;left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:4px;z-index:4}
+#zoom button{width:34px;height:34px;border:1px solid var(--edge);background:#1d212c;border-radius:9px;font-size:18px;cursor:pointer}
+#menuBtn{position:fixed;top:10px;right:10px;width:44px;height:36px;padding:0;border-radius:10px;border:1px solid var(--edge);background:var(--panel);cursor:pointer;z-index:6;font-size:18px}
+.badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#E5484D;color:#fff;font-size:10px;line-height:18px;text-align:center}
+#menu{position:fixed;top:54px;right:10px;width:190px;padding:6px;z-index:6;display:flex;flex-direction:column;gap:2px}
+.mbtn{display:block;width:100%;text-align:left;padding:8px 10px;background:none;border:1px solid transparent;border-radius:7px;cursor:pointer;font-size:13px}
+.mbtn:hover{background:#1d212c;border-color:var(--edge)}
+.mbtn.danger{color:#ff9a9e}
+.mbtn:disabled{opacity:.45}
+.mhead{font-size:11px;color:var(--muted);padding:4px 10px}
+.side{position:fixed;top:54px;right:10px;z-index:6;display:flex;flex-direction:column;overflow:hidden;padding:10px}
+#chat{width:min(320px,92vw);height:min(430px,60vh);padding:0}
+#chat .tabs{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--edge)}
+#log{flex:1;overflow:auto;padding:8px;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.msg{word-break:break-word}
+.msg .time{color:var(--muted);font-size:10px;margin-right:5px}
+.msg .who{color:var(--focus);font-weight:600}
+.msg.me{font-style:italic;color:#c9b8ff}
+.msg.sys{color:var(--muted)}
+.chatForm{display:flex;gap:6px;padding:8px;border-top:1px solid var(--edge)}
+.chatForm input,#boardEdit{padding:7px;border-radius:7px;border:1px solid var(--edge);background:#0f1218;user-select:text;-webkit-user-select:text;font-size:12px}
+.chatForm input{flex:1;min-width:0}
+.chatForm .btn{flex:none}
+.ctab.on{background:#1d212c;border-color:var(--edge)}
+#peerRow{display:flex;gap:6px;padding:6px;border-bottom:1px solid var(--edge);align-items:center}
+#peerSel{flex:1;min-width:0;padding:4px;border-radius:6px;border:1px solid var(--edge);background:#0f1218;font-size:12px}
+#market{width:min(300px,92vw);max-height:min(470px,70vh);overflow:auto;gap:8px}
+#board{width:min(290px,92vw);gap:8px}
+#boardText{white-space:pre-wrap;font-size:12px;min-height:40px}
+#boardEdit{min-height:100px;resize:vertical;width:100%}
+#marketMsg{font-size:11px;color:var(--warn);min-height:14px}
+.mitem{border:1px solid var(--edge);border-radius:8px;padding:7px;display:flex;flex-direction:column;gap:5px}
+.mtitle{font-weight:600}
+.mdesc{font-size:11px;color:var(--muted)}
+#palette{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px;z-index:4;max-width:96vw}
+#swatches,.swatches{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:70vw}
+.swatch{width:24px;height:24px;padding:0;border:2px solid rgba(255,255,255,.08);border-radius:6px;cursor:pointer}
+.swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--focus)}
+.navbtn{width:30px;height:26px;padding:0;border:2px solid var(--edge);border-radius:6px;background:#1d212c;font-size:14px;cursor:pointer}
+.navbtn.active{border-color:#fff;box-shadow:0 0 0 2px var(--focus)}
+#toast{position:fixed;top:12px;left:50%;transform:translate(-50%,-12px);padding:8px 14px;border-radius:9px;background:#1d212c;border:1px solid #F7D041;color:#F7D041;font-weight:600;font-size:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#auth{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,10,.84);backdrop-filter:blur(4px);z-index:10}
+#authForm{position:relative;width:min(340px,90vw);max-height:92vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:9px}
+#authForm h1{margin:0;font-size:19px;font-weight:600}
+#authForm p{margin:0;color:var(--muted);font-size:12px}
+#authForm input{padding:9px 11px;border-radius:8px;border:1px solid var(--edge);background:#0f1218;user-select:text;-webkit-user-select:text;font-size:13px}
+#authForm input:focus{outline:none;border-color:var(--focus)}
+#authSwatches{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+#authSwatches .swatch{width:100%;height:auto;aspect-ratio:1}
+.closebtn{position:absolute;top:9px;right:9px;width:28px;height:28px;border-radius:7px;border:1px solid var(--edge);background:#1d212c;cursor:pointer}
+.label{font-size:11px;color:var(--muted);margin-top:3px}
+.linkbtn{background:none;border:none;color:var(--focus);cursor:pointer;font-size:12px;padding:0;text-align:left}
+#authErr{min-height:14px;font-size:11px;color:var(--warn)}
+@media (max-width:640px){#info{width:170px}#zoom{top:auto;bottom:110px;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="toast"></div>
+<div id="cross"><div id="crossPlus">+</div><div id="crossLabel">—</div></div>
+<div id="info" class="panel">
+  <div class="title"><span id="player">Bağlanıyor...</span><button class="mini" id="infoToggle" aria-label="Küçült">▾</button></div>
+  <div class="row"><span>Toprak</span><b id="territory">-</b></div>
+  <div class="row"><span>Enerji</span><b id="energyTxt">-</b></div>
+  <div id="bar"><div id="barFill"></div></div>
+  <div class="row"><span>Alan</span><b id="area">-</b></div>
+  <div id="status"></div>
+  <div class="actions"><button class="btn" id="btnCenter">Üsse dön</button><button class="btn" id="btnAll">Tümü</button></div>
+</div>
+<button id="menuBtn" aria-label="Menü">☰<span class="badge hidden" id="unread">0</span></button>
+<div id="menu" class="panel hidden">
+  <div class="mhead" id="menuHead">İzleyici</div>
+  <button class="mbtn" id="mAuth">Giriş Yap / Hesap aç</button>
+  <button class="mbtn" id="mChat">💬 Sohbet</button>
+  <button class="mbtn" id="mMarket">🕶 Kara Pazar</button>
+  <button class="mbtn" id="mBoard">📜 Görevler</button>
+  <button class="mbtn" id="mLogout">Çıkış yap</button>
+  <button class="mbtn danger" id="mReset">Her şeyi sil</button>
+</div>
+<div id="zoom" class="panel"><button id="zIn" aria-label="Yakınlaştır">+</button><button id="zOut" aria-label="Uzaklaştır">−</button></div>
+<aside id="chat" class="panel side hidden" aria-label="Sohbet">
+  <div class="tabs"><button class="mini ctab on" data-ct="general">Genel</button><button class="mini ctab" data-ct="private">Özel</button><button class="mini" id="chatClose" style="margin-left:auto" aria-label="Kapat">✕</button></div>
+  <div id="peerRow" class="hidden"><select id="peerSel"></select><button class="mini" id="warBtn">⚔ Savaş ilan et</button></div>
+  <div id="log"></div>
+  <form id="chatForm" class="chatForm"><input id="chatInput" maxlength="200" autocomplete="off" placeholder="Mesaj · /zar /me /konum /help"><button class="btn" type="submit">Gönder</button></form>
+</aside>
+<aside id="market" class="panel side hidden" aria-label="Kara pazar">
+  <div class="row"><h3>🕶 Kara Pazar</h3><button class="mini" id="marketClose" aria-label="Kapat">✕</button></div>
+  <div id="marketList"></div>
+  <div id="marketMsg"></div>
+</aside>
+<aside id="board" class="panel side hidden" aria-label="Görevler">
+  <div class="row"><h3>📜 Görevler & Ödüller</h3><button class="mini" id="boardClose" aria-label="Kapat">✕</button></div>
+  <div id="boardText"></div>
+  <textarea id="boardEdit" maxlength="2000" placeholder="Görev ve ödülleri yaz"></textarea>
+  <button class="btn primary" id="boardSave">Kaydet</button>
+</aside>
+<div id="palette" class="panel" role="toolbar" aria-label="Renk seçimi"><button class="navbtn" id="navBtn" title="Gezinme" aria-label="Gezinme">✥</button><div id="swatches"></div></div>
+<div id="auth" class="hidden">
+  <form id="authForm" class="panel">
+    <button class="closebtn" id="authClose" type="button" aria-label="Kapat">✕</button>
+    <h1>Piksel Arena</h1>
+    <p id="authIntro"></p>
+    <input id="authName" type="text" maxlength="16" autocomplete="username" placeholder="Kullanıcı adı">
+    <input id="authPass" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)">
+    <div id="createFields" class="hidden" style="display:flex;flex-direction:column;gap:9px">
+      <input id="authPass2" type="password" autocomplete="new-password" placeholder="Şifre tekrar">
+      <div class="label">Başlangıç rengi</div>
+      <div id="authSwatches"></div>
+    </div>
+    <div id="authErr"></div>
+    <button class="btn primary" id="authSubmit" type="submit">Giriş yap</button>
+    <button class="linkbtn" id="authToggle" type="button">Yeni hesap oluştur</button>
+  </form>
+</div>
+<script>
+  const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mx357_fS9R0al45fRIk34Q_qt8jS1FZ';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  
+const GRID = 300, COUNT = GRID * GRID;
+const MIN_SCALE = 0.5, MAX_SCALE = 60;
+const MAX_ENERGY = 10, MAX_STAGE = 2;
+const GROW_DELAY =;
+const SACRIFICE_LIMIT = 6, COLOR_PRICE = 50, BONUS_MIN = 5, BONUS_MAX = 6;
+const TREASURE_COUNT = 70, TREASURE_RGB = 0x3D3520;
+const BASE_SPEED = 0.25, SPEED_STEP = 0.25, BASE_SPEED_PRICE = 10;
+const CLAUDE_KEY = 'claude', CLAUDE_SLOT = 250, CLAUDE_VERSION = 1;
+const EVENT_EVERY_MS = 600000, EVENT_LEN_MS = 60000;
+let marketEventUntil = 0, nextEventAt = Date.now() + EVENT_EVERY_MS;
+const DEFAULT_BOARD = 'Henüz bir görev yazılmadı.';
+const PALETTE = [
+  { name: 'Siyah', hex: '#000000' }, { name: 'Beyaz', hex: '#FFFFFF' },
+  { name: 'Koyu gri', hex: '#5E6370' }, { name: 'Gri', hex: '#B4B9C4' },
+  { name: 'Kırmızı', hex: '#E5484D' }, { name: 'Bordo', hex: '#8B1E2D' },
+  { name: 'Turuncu', hex: '#F5822A' }, { name: 'Sarı', hex: '#F7D041' },
+  { name: 'Yeşil', hex: '#3DBE5C' }, { name: 'Koyu yeşil', hex: '#1D6B3A' },
+  { name: 'Açık mavi', hex: '#5CC8F0' }, { name: 'Mavi', hex: '#2B5FD9' },
+  { name: 'Mor', hex: '#8A4FD6' }, { name: 'Kahverengi', hex: '#6B4226' },
+  { name: 'Pembe', hex: '#F28BC0' }, { name: 'Turkuaz', hex: '#1FB5A8' },
+];
+const DEFAULT_HEX = '#E5484D';
+const BG_RGB = 0x12151D, REACH_RGB = 0x1E2330;
+const PBKDF2_ITER = 100000, CHAT_LIMIT = 200, STATUS_MS = 2200;
+const SESSION_KEY = 'pa_online_session';
+
+const cells = new Uint32Array(COUNT);
+const DB = { users: {}, chat: [], board: '' };
+let treasure = new Uint8Array(COUNT);
+let session = localStorage.getItem(SESSION_KEY) || null;
+let pendingPick = null;
+const state = { brush: false, selected: hexToInt(DEFAULT_HEX), hover: null, lastCell: null, view: { scale: 12, ox: 0, oy: 0 }, chatOpen: false, unread: 0 };
+
+function me() { return session ? DB.users[session] : null; }
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+function hexToInt(hex) { return parseInt(hex.slice(1), 16); }
+function hexOf(n) { return '#' + n.toString(16).padStart(6, '0'); }
+function luminance(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+function bytesToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function b64ToBytes(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function isOpen(id) { return !$(id).classList.contains('hidden'); }
+
+async function hashPassword(pw, saltB64) {
+  if (!window.crypto || !crypto.subtle) throw new Error('Bu tarayıcı güvenli hesap işlemini desteklemiyor (https gerekir).');
+  const salt = saltB64 ? b64ToBytes(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: PBKDF2_ITER, hash: 'SHA-256' }, key, 256);
+  return { salt: bytesToB64(salt), hash: bytesToB64(new Uint8Array(bits)) };
+}
+
+let saveTimer = 0, isSyncing = false;
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveAll, 250); }
+async function saveAll() {
+  if (isSyncing) return;
+  isSyncing = true;
+  try {
+    if (session) localStorage.setItem(SESSION_KEY, session);
+    else localStorage.removeItem(SESSION_KEY);
+    await sb.from('game_state').update({
+      users: DB.users, world: bytesToB64(new Uint8Array(cells.buffer)), treasure: bytesToB64(treasure), board: DB.board, updated_at: new Date().toISOString()
+    }).eq('id', 'main');
+  } catch (e) { setStatus('Sunucuya kaydedilemedi.'); } finally { isSyncing = false; }
+}
+
+function applyRemoteState(row) {
+  if (!row) return;
+  DB.users = row.users || {}; DB.board = row.board || '';
+  if (row.world) { try { cells.set(new Uint32Array(b64ToBytes(row.world).buffer)); } catch (e) { cells.fill(0); } } else cells.fill(0);
+  if (row.treasure) { try { treasure = b64ToBytes(row.treasure); } catch (e) { generateTreasure(TREASURE_COUNT); } }
+  for (const u of Object.values(DB.users)) {
+    if (!u.colors) u.colors = [u.color]; if (!u.activeColor) u.activeColor = u.color; if (!u.bonus) u.bonus = {};
+    if (u.sacrificed === undefined) u.sacrificed = 0; if (u.mine === undefined) u.mine = 0;
+    if (u.speed === undefined) { u.speed = BASE_SPEED; u.speedLevel = 0; }
+  }
+  if (session && !DB.users[session]) session = null;
+  bufferDirty = true; applySession(); renderBoard(); if (isOpen('market')) refreshMarket(); requestRender();
+}
+
+function claudeZoneEmpty(cx, cy) {
+  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) { if (x < 0 || y < 0 || x >= GRID || y >= GRID || cells[y * GRID + x]) return false; }
+  return true;
+}
+function paintZoneFull(u) {
+  const b = zoneBounds(u);
+  for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) { const i = y * GRID + x; if (!cells[i]) { cells[i] = (u.slot << 24) | hexToInt(u.color); u.mine++; } }
+}
+function ensureClaude() {
+  let c = DB.users[CLAUDE_KEY], changed = false;
+  if (!c) {
+    c = { name: 'Claude', bot: true, salt: '', hash: '', color: '#F5822A', slot: CLAUDE_SLOT, colors: ['#F5822A'], activeColor: '#F5822A', bonus: {}, core: null, stage: 0, fullAt: null, mine: 0, sacrificed: 0, energy: MAX_ENERGY, energyAt: Date.now(), created: Date.now(), speed: BASE_SPEED, speedLevel: 0, version: 0 };
+    DB.users[CLAUDE_KEY] = c; changed = true;
+  }
+  if (!c.core) {
+    let cx = 150, cy = 150;
+    while (!claudeZoneEmpty(cx, cy)) { cx = randInt(2, GRID - 3); cy = randInt(2, GRID - 3); }
+    c.core = { cx, cy }; addMsg('sys', '', 'Claude haritaya üssünü kurdu.'); changed = true;
+  }
+  if ((c.version || 0) < CLAUDE_VERSION) {
+    while (c.stage < CLAUDE_VERSION - 1) c.stage++;
+    paintZoneFull(c); c.version = CLAUDE_VERSION; bufferDirty = true; changed = true;
+  }
+  if (changed) saveSoon();
+}
+function generateTreasure(n) {
+  treasure = new Uint8Array(COUNT); let k = 0;
+  while (k < n) { const i = Math.floor(Math.random() * COUNT); if (!treasure[i] && !cells[i]) { treasure[i] = 1; k++; } }
+}
+async function initOnline() {
+  const { data: stateRow, error } = await sb.from('game_state').select('*').eq('id', 'main').single();
+  if (error) { setStatus('Veritabanı hatası! SQL kodunu çalıştırdığından emin ol.'); return; }
+  applyRemoteState(stateRow);
+  if (treasure.length !== COUNT || !stateRow.treasure) { generateTreasure(TREASURE_COUNT); saveSoon(); }
+  ensureClaude();
+  const { data: chatRows } = await sb.from('game_chat').select('*').order('id', { ascending: false }).limit(CHAT_LIMIT);
+  if (chatRows) { DB.chat = chatRows.reverse().map(r => ({ kind: r.kind, who: r.who, from: r.from_user, to: r.to_user, body: r.body, t: r.created_at })); renderChat(); }
+  sb.channel('piksel-arena-live')
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: 'id=eq.main' }, (payload) => { if (!isSyncing) applyRemoteState(payload.new); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_chat' }, (payload) => {
+      const r = payload.new; DB.chat.push({ kind: r.kind, who: r.who, from: r.from_user, to: r.to_user, body: r.body, t: r.created_at });
+      if (DB.chat.length > CHAT_LIMIT) DB.chat.shift();
+      if (state.chatOpen) renderChat(); else if (r.kind !== 'sys' && r.who !== me()?.name) { state.unread++; updateBadge(); }
+    }).subscribe();
+}
+
+function sizeOf(u) { return 2 * u.stage + 3; }
+function clippedSize(u, st = u.stage) { const r = st + 1; const w = Math.min(GRID - 1, u.core.cx + r) - Math.max(0, u.core.cx - r) + 1; const h = Math.min(GRID - 1, u.core.cy + r) - Math.max(0, u.core.cy - r) + 1; return `${w}×${h}`; }
+function zoneBounds(u) { const r = u.stage + 1; return { x0: Math.max(0, u.core.cx - r), x1: Math.min(GRID - 1, u.core.cx + r), y0: Math.max(0, u.core.cy - r), y1: Math.min(GRID - 1, u.core.cy + r) }; }
+function inReach(u, x, y) { if (!u.core) return true; const r = u.stage + 1; return Math.max(Math.abs(x - u.core.cx), Math.abs(y - u.core.cy)) <= r; }
+function zoneFull(u) { const b = zoneBounds(u); for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (!cells[y * GRID + x]) return false; return true; }
+function checkFull(u) { if (!u.core || u.stage >= MAX_STAGE || u.fullAt) return; if (zoneFull(u)) { u.fullAt = Date.now(); saveSoon(); } }
+function tickGrowth(u) {
+  if (u.bot || !u.core || u.stage >= MAX_STAGE) return;
+  checkFull(u);
+  if (u.fullAt && Date.now() - u.fullAt >= GROW_DELAY[u.stage]) { u.stage++; u.fullAt = null; bufferDirty = true; saveSoon(); if (u === me()) showToast(`Alanın ${clippedSize(u)} oldu!`); checkFull(u); }
+}
+function regenFor(level) { return Math.max(250, 4000 - 250 * level); }
+function regenMs(u) { return regenFor(u.speedLevel || 0); }
+function curEnergy(u) { if (!u) return 0; if (u.energy >= MAX_ENERGY) return MAX_ENERGY; const gained = Math.floor((Date.now() - u.energyAt) / regenMs(u)); return Math.min(MAX_ENERGY, u.energy + gained); }
+function spendEnergy(u) { const cur = curEnergy(u); if (cur >= MAX_ENERGY) u.energyAt = Date.now(); else u.energyAt += (cur - u.energy) * regenMs(u); u.energy = cur - 1; }
+function secondsToNext(u) { const cur = curEnergy(u); if (cur >= MAX_ENERGY) return 0; const next = u.energyAt + (cur - u.energy + 1) * regenMs(u); return Math.max(0, Math.ceil((next - Date.now()) / 1000)); }
+function totalToprak(u) { let bonus = 0; for (const h of Object.keys(u.bonus)) bonus += u.bonus[h]; return u.mine + bonus; }
+function setWar(a, b, on) { const A = DB.users[a], B = DB.users[b]; if (!A || !B || a === b) return; A.wars = (A.wars || []).filter(k => k !== b); B.wars = (B.wars || []).filter(k => k !== a); if (on) A.wars.push(b); saveSoon(); }
+function isAtWar(a, b) { const A = DB.users[a], B = DB.users[b]; return !!((A && A.wars && A.wars.includes(b)) || (B && B.wars && B.wars.includes(a))); }
+function userKeyBySlot(slot) { return Object.keys(DB.users).find(k => DB.users[k].slot === slot) || null; }
+
+function attackCell(u, x, y, i) {
+  if (!u.core) return setStatus('Önce üssünü kur.');
+  const hex = hexOf(state.selected).toUpperCase();
+  if (!u.colors.includes(hex)) return setStatus('Bu renk sende yok. Kara pazardan alabilirsin.');
+  const key = userKeyBySlot(cells[i] >>> 24);
+  const owner = key ? DB.users[key] : null;
+  if (!owner) return setStatus('Bu kare başka bir oyuncuya ait.');
+  if (owner.bot) return setStatus('Claude\'un topraklarına saldıramazsın.');
+  if (!isAtWar(session, key)) return setStatus(`${owner.name} ile savaşta değilsin. /savas ${owner.name} yazarak savaş ilan et.`);
+  if (owner.core && owner.core.cx === x && owner.core.cy === y) return setStatus('Bu üs çekirdeği korunuyor.');
+  if (!inReach(u, x, y)) return setStatus('Sınır alanının dışında.');
+  if (curEnergy(u) < 1) return setStatus('Enerji yok, dolmasını bekle.');
+  spendEnergy(u); owner.mine--; u.mine++; cells[i] = (u.slot << 24) | state.selected; bufferDirty = true; saveSoon(); requestRender();
+}
+
+function paint(x, y) {
+  const u = me();
+  if (!u) return setStatus('Oynamak için giriş yap.');
+  const hex = hexOf(state.selected).toUpperCase();
+  if (!u.colors.includes(hex)) return setStatus('Bu renk sende yok. Kara pazardan alabilirsin.');
+  const i = y * GRID + x, v = cells[i];
+  if (v && (v >>> 24) !== u.slot) return attackCell(u, x, y, i);
+  if (!inReach(u, x, y)) return setStatus('Sınır alanının dışında. Alanın büyümesini bekle.');
+  if (curEnergy(u) < 1) return setStatus('Enerji yok, dolmasını bekle.');
+  spendEnergy(u);
+  if (!v) { u.mine++; if (u.mine % 50 === 0) { u.bonus.sandik = (u.bonus.sandik || 0) + 1; showToast('50 kare sandığı: +1 toprak!'); } }
+  cells[i] = (u.slot << 24) | state.selected;
+  if (treasure[i]) { treasure[i] = 0; u.energy = Math.min(MAX_ENERGY, curEnergy(u) + 5); u.energyAt = Date.now(); showToast('Gizli hazine bulundu! +5 enerji'); }
+  let adj = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue; const nv = cells[ny * GRID + nx]; if (nv && (nv >>> 24) === u.slot) adj++; }
+  if (adj >= 3 && Date.now() - (u.linkAt || 0) >= 20000) { u.linkAt = Date.now(); u.energy = Math.min(MAX_ENERGY, curEnergy(u) + 1); u.energyAt = Date.now(); }
+  if (!u.core) { u.core = { cx: x, cy: y }; u.stage = 0; u.fullAt = null; showToast('Üssün kuruldu! 3×3 dolunca alan büyümeye başlar.'); }
+  checkFull(u); bufferDirty = true; saveSoon(); requestRender();
+}
+
+const canvas = $('map'), ctx = canvas.getContext('2d'), buffer = document.createElement('canvas');
+buffer.width = buffer.height = GRID;
+const bctx = buffer.getContext('2d'), imageData = bctx.createImageData(GRID, GRID), pixels = imageData.data;
+let dpr = 1, viewW = 0, viewH = 0, rafPending = false, bufferDirty = true;
+
+function resize() { dpr = window.devicePixelRatio || 1; viewW = window.innerWidth; viewH = window.innerHeight; canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr); requestRender(); }
+function requestRender() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; render(); }); }
+function rebuildBuffer() {
+  const u = me();
+  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+    const i = y * GRID + x, v = cells[i];
+    let rgb = v ? (v & 0xFFFFFF) : (treasure[i] ? TREASURE_RGB : ((u && u.core && inReach(u, x, y)) ? REACH_RGB : BG_RGB));
+    const p = i * 4; pixels[p] = (rgb >> 16) & 255; pixels[p + 1] = (rgb >> 8) & 255; pixels[p + 2] = rgb & 255; pixels[p + 3] = 255;
+  }
+  bctx.putImageData(imageData, 0, 0); bufferDirty = false;
+}
+function render() {
+  clampCamera(); if (bufferDirty) rebuildBuffer();
+  const { scale: s, ox, oy } = state.view;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = hexOf(BG_RGB); ctx.fillRect(0, 0, viewW, viewH);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(buffer, ox, oy, GRID * s, GRID * s);
+  if (s >= 6) drawGridLines(s, ox, oy);
+  drawLabels(s, ox, oy);
+  if (state.hover) { const { x, y } = state.hover; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; ctx.strokeRect(ox + x * s + 0.75, oy + y * s + 0.75, s - 1.5, s - 1.5); }
+  updateInfo();
+}
+function drawGridLines(s, ox, oy) {
+  const end = GRID * s; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i <= GRID; i++) { const px = Math.round(ox + i * s) + 0.5, py = Math.round(oy + i * s) + 0.5; ctx.moveTo(px, oy); ctx.lineTo(px, oy + end); ctx.moveTo(ox, py); ctx.lineTo(ox + end, py); }
+  ctx.stroke();
+}
+function drawLabels(s, ox, oy) {
+  ctx.font = '600 11px system-ui, -apple-system, sans-serif'; ctx.textBaseline = 'middle';
+  for (const u of Object.values(DB.users)) {
+    if (!u.core) continue;
+    const text = `${u.name} · Üs`, w = ctx.measureText(text).width + 12, x = ox + (u.core.cx + 0.5) * s - w / 2, y = oy + u.core.cy * s - 22;
+    ctx.fillStyle = u.color; ctx.fillRect(x, y, w, 18); ctx.fillStyle = luminance(u.color) > 0.6 ? '#000' : '#fff'; ctx.fillText(text, x + 6, y + 9);
+  }
+}
+function cellAt(sx, sy) { const { scale: s, ox, oy } = state.view; const x = Math.floor((sx - ox) / s), y = Math.floor((sy - oy) / s); return (x < 0 || y < 0 || x >= GRID || y >= GRID) ? null : { x, y }; }
+function clampCamera() {
+  const v = state.view, s = v.scale;
+  const camX = clamp((viewW / 2 - v.ox) / s, 0, GRID), camY = clamp((viewH / 2 - v.oy) / s, 0, GRID);
+  v.ox = viewW / 2 - camX * s; v.oy = viewH / 2 - camY * s;
+  const mapPx = GRID * s; v.ox = mapPx >= viewW ? clamp(v.ox, viewW - mapPx, 0) : (viewW - mapPx) / 2; v.oy = mapPx >= viewH ? clamp(v.oy, viewH - mapPx, 0) : (viewH - mapPx) / 2;
+}
+function setView(newScale, m0, m1, base = state.view) { const s = clamp(newScale, MIN_SCALE, MAX_SCALE); const wx = (m0.x - base.ox) / base.scale, wy = (m0.y - base.oy) / base.scale; state.view = { scale: s, ox: m1.x - wx * s, oy: m1.y - wy * s }; clampCamera(); requestRender(); }
+function centerOn(cx, cy) { state.view = { scale: 12, ox: viewW / 2 - (cx + 0.5) * 12, oy: viewH / 2 - (cy + 0.5) * 12 }; clampCamera(); requestRender(); }
+function fitMap() { const s = Math.max(MIN_SCALE, Math.min(viewW, viewH) / GRID * 0.92); state.view = { scale: s, ox: 0, oy: 0 }; clampCamera(); requestRender(); }
+
+const pointers = new Map(); let gesture = null;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+function anchorGesture() { const pts = [...pointers.values()].map(p => ({ ...p })); gesture.base = { ...state.view }; gesture.pts = pts; if (pts.length >= 2) { gesture.d0 = dist(pts[0], pts[1]); gesture.m0 = mid(pts[0], pts[1]); } else gesture.d0 = null; }
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); const m = { x: e.clientX, y: e.clientY }; setView(state.view.scale * Math.exp(-e.deltaY * 0.0015), m, m); }, { passive: false });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) { gesture = { pan: e.button === 1 || e.button === 2, moved: false, multi: false, tapX: e.clientX, tapY: e.clientY }; if (gesture.pan) canvas.classList.add('pan'); }
+  else { gesture.multi = true; gesture.moved = true; } anchorGesture();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) { if (e.pointerType === 'mouse') updateHover(e.clientX, e.clientY); return; }
+  const p = pointers.get(e.pointerId); p.x = e.clientX; p.y = e.clientY;
+  if (e.pointerType === 'mouse') updateHover(e.clientX, e.clientY);
+  if (!gesture) return;
+  const pts = [...pointers.values()];
+  if (pts.length === 1 && !gesture.moved && Math.hypot(e.clientX - gesture.tapX, e.clientY - gesture.tapY) > 8) { gesture.moved = true; gesture.pan = true; canvas.classList.add('pan'); }
+  if (pts.length >= 2 && gesture.d0) setView(gesture.base.scale * dist(pts[0], pts[1]) / gesture.d0, gesture.m0, mid(pts[0], pts[1]), gesture.base);
+  else if (gesture.pan) { const p0 = gesture.pts[0]; state.view = { ...gesture.base, ox: gesture.base.ox + e.clientX - p0.x, oy: gesture.base.oy + e.clientY - p0.y }; clampCamera(); requestRender(); }
+});
+function endPointer(e, isTap) {
+  if (!pointers.has(e.pointerId)) return;
+  if (isTap && gesture && pointers.size === 1 && !gesture.pan && !gesture.multi && !gesture.moved) onTapCell(e.clientX, e.clientY);
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) { gesture = null; canvas.classList.remove('pan'); } else { gesture.multi = true; anchorGesture(); }
+}
+canvas.addEventListener('pointerup', (e) => endPointer(e, true));
+canvas.addEventListener('pointercancel', (e) => endPointer(e, false));
+canvas.addEventListener('pointerleave', () => { if (state.hover) { state.hover = null; requestRender(); } });
+function updateHover(sx, sy) { const c = cellAt(sx, sy); const changed = (state.hover?.x !== c?.x) || (state.hover?.y !== c?.y); state.hover = c; if (changed) requestRender(); }
+window.addEventListener('resize', resize);
+function onTapCell(sx, sy) {
+  const c = cellAt(sx, sy); if (!c) return; state.lastCell = c;
+  if (!me()) { setStatus('Oynamak için giriş yap.'); requestRender(); return; }
+  if (!state.brush) { setStatus('Gezinme modu açık. Boyamak için bir renk seç.'); requestRender(); return; }
+  paint(c.x, c.y);
+}
+function updateInfo() {
+  const u = me();
+  if (!u) { $('player').textContent = 'İzleyici'; ['territory', 'energyTxt', 'area'].forEach(id => $(id).textContent = '-'); $('barFill').style.width = '0%'; }
+  else { const cur = curEnergy(u); $('player').textContent = u.name; $('territory').textContent = totalToprak(u).toLocaleString('tr-TR'); $('energyTxt').textContent = cur < MAX_ENERGY ? `${cur}/${MAX_ENERGY} · ${secondsToNext(u)}s` : `${cur}/${MAX_ENERGY}`; $('barFill').style.width = `${(cur / MAX_ENERGY) * 100}%`; $('area').textContent = u.core ? clippedSize(u) : '-'; }
+  const c = cellAt(viewW / 2, viewH / 2); $('crossLabel').textContent = c ? `X: ${c.x}  Y: ${c.y}` : '—';
+}
+function renderPalette() {
+  const box = $('swatches'); box.innerHTML = ''; const u = me(); if (!u) return;
+  for (const p of PALETTE) {
+    if (!u.colors.includes(p.hex)) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.background = p.hex; b.title = p.name; b.dataset.hex = p.hex;
+    b.addEventListener('click', () => { if (state.brush && hexOf(state.selected) === p.hex.toLowerCase()) setNav(); else { setBrush(p.hex); u.activeColor = p.hex; saveSoon(); } });
+    box.appendChild(b);
+  }
+  markActiveSwatch();
+}
+function markActiveSwatch() { const cur = state.brush ? hexOf(state.selected) : ''; [...$('swatches').children].forEach((b) => b.classList.toggle('active', b.dataset.hex.toLowerCase() === cur)); }
+function setBrush(hex) { state.selected = hexToInt(hex); state.brush = true; $('navBtn').classList.remove('active'); canvas.classList.remove('nav'); markActiveSwatch(); }
+function setNav() { state.brush = false; $('navBtn').classList.add('active'); canvas.classList.add('nav'); markActiveSwatch(); }
+let statusTimer = 0; function setStatus(msg) { $('status').textContent = msg; clearTimeout(statusTimer); statusTimer = setTimeout(() => ($('status').textContent = ''), STATUS_MS); }
+let toastTimer = 0; function showToast(msg) { $('toast').textContent = msg; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000); }
+function confirmButton(btn, action) {
+  const label = btn.textContent; let timer = 0; const disarm = () => { delete btn.dataset.armed; btn.textContent = label; };
+  btn.addEventListener('click', () => { if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Emin misin?'; timer = setTimeout(disarm, 3000); return; } clearTimeout(timer); disarm(); action(); });
+}
+const PANELS = ['menu', 'chat', 'market', 'board'];
+function openPanel(id) {
+  for (const p of PANELS) $(p).classList.toggle('hidden', p !== id);
+  state.chatOpen = id === 'chat';
+  if (id === 'chat') { state.unread = 0; refreshPeerSel(); renderChat(); }
+  if (id === 'market') { $('marketMsg').textContent = ''; renderMarket(); }
+  if (id === 'board') renderBoard();
+  updateBadge();
+}
+function updateBadge() { $('unread').textContent = state.unread; $('unread').classList.toggle('hidden', state.unread === 0); }
+function applySession() {
+  const u = me();
+  $('mAuth').classList.toggle('hidden', !!u); $('mChat').classList.toggle('hidden', !u); $('mMarket').classList.toggle('hidden', !u); $('mLogout').classList.toggle('hidden', !u);
+  $('menuHead').textContent = u ? `${u.name} · ${totalToprak(u)} toprak` : 'İzleyici';
+  if (u) { if (!u.colors.includes(u.activeColor)) u.activeColor = u.colors[0]; setBrush(u.activeColor); } else { setNav(); openPanel(null); }
+  renderPalette(); updateInfo(); renderChat();
+}
+$('infoToggle').addEventListener('click', () => { const info = $('info'); info.classList.toggle('min'); $('infoToggle').textContent = info.classList.contains('min') ? '▸' : '▾'; });
+$('navBtn').addEventListener('click', setNav);
+$('zIn').addEventListener('click', () => { const c = { x: viewW / 2, y: viewH / 2 }; setView(state.view.scale * 1.25, c, c); });
+$('zOut').addEventListener('click', () => { const c = { x: viewW / 2, y: viewH / 2 }; setView(state.view.scale / 1.25, c, c); });
+$('btnCenter').addEventListener('click', () => { const u = me(); if (u && u.core) centerOn(u.core.cx, u.core.cy); else setStatus('Henüz üssün yok.'); });
+$('btnAll').addEventListener('click', fitMap);
+$('menuBtn').addEventListener('click', () => openPanel(isOpen('menu') ? null : 'menu'));
+$('mChat').addEventListener('click', () => openPanel(isOpen('chat') ? null : 'chat'));
+$('mMarket').addEventListener('click', () => openPanel(isOpen('market') ? null : 'market'));
+$('mBoard').addEventListener('click', () => openPanel(isOpen('board') ? null : 'board'));
+$('mAuth').addEventListener('click', () => { openPanel(null); showAuth(); });
+$('mLogout').addEventListener('click', () => { openPanel(null); logout(); });
+confirmButton($('mReset'), () => {
+  cells.fill(0); generateTreasure(TREASURE_COUNT); DB.users = {}; DB.chat = []; DB.board = ''; session = null; pendingPick = null; ensureClaude(); saveAll(); bufferDirty = true; openPanel(null); applySession(); renderBoard(); showToast('Dünya sıfırlandı.');
+});
+$('chatClose').addEventListener('click', () => openPanel(null));
+$('marketClose').addEventListener('click', () => openPanel(null));
+$('boardClose').addEventListener('click', () => openPanel(null));
+
+const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/; let authMode = 'login', authHex = DEFAULT_HEX, authBusy = false;
+const authSw = $('authSwatches');
+PALETTE.forEach((p) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.background = p.hex; b.title = p.name; b.dataset.hex = p.hex; b.addEventListener('click', () => { authHex = p.hex; markAuthSwatch(); }); authSw.appendChild(b); });
+function markAuthSwatch() { [...authSw.children].forEach((b) => b.classList.toggle('active', b.dataset.hex === authHex)); }
+function setAuthMode(mode) {
+  authMode = mode; const create = mode === 'create';
+  $('createFields').classList.toggle('hidden', !create); $('authSubmit').textContent = create ? 'Hesap oluştur ve başla' : 'Giriş yap'; $('authToggle').textContent = create ? 'Zaten hesabım var' : 'Yeni hesap oluştur'; $('authIntro').textContent = create ? 'Adını, şifreni ve başlangıç rengini seç.' : 'Hesabına giriş yap.'; $('authErr').textContent = '';
+}
+function showAuth() { setAuthMode('login'); $('authName').value = ''; $('authPass').value = ''; $('authPass2').value = ''; $('auth').classList.remove('hidden'); markAuthSwatch(); setTimeout(() => $('authName').focus(), 50); }
+function hideAuth() { $('auth').classList.add('hidden'); }
+function authErr(msg) { $('authErr').textContent = msg; }
+$('authClose').addEventListener('click', hideAuth);
+$('authToggle').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'create' : 'login'));
+$('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (authBusy) return; authBusy = true; $('authSubmit').disabled = true;
+  try { if (authMode === 'login') await doLogin(); else await doCreate(); } catch (err) { authErr(err.message || 'Bir hata oluştu.'); } finally { authBusy = false; $('authSubmit').disabled = false; }
+});
+async function doLogin() {
+  const name = $('authName').value.trim(), pw = $('authPass').value;
+  if (!USERNAME_RE.test(name)) return authErr('Kullanıcı adı 3-16 karakter: harf, rakam veya _.');
+  const key = name.toLowerCase(), u = DB.users[key];
+  if (!u) return authErr('Bu adla hesap yok. Yeni hesap oluştur.'); if (u.bot) return authErr('Bu hesap bir oyuncu değil.');
+  const h = await hashPassword(pw, u.salt); if (h.hash !== u.hash) return authErr('Şifre yanlış.');
+  loginAs(key);
+}
+async function doCreate() {
+  const name = $('authName').value.trim(), pw = $('authPass').value, pw2 = $('authPass2').value;
+  if (!USERNAME_RE.test(name)) return authErr('Kullanıcı adı 3-16 karakter: harf, rakam veya _.');
+  if (pw.length < 6) return authErr('Şifre en az 6 karakter olmalı.'); if (pw !== pw2) return authErr('Şifreler eşleşmiyor.');
+  const key = name.toLowerCase(); if (DB.users[key]) return authErr('Bu kullanıcı adı alınmış.');
+  const used = Object.values(DB.users).map(u => u.slot); let slot = 1; while (used.includes(slot)) slot++; if (slot > 255) return authErr('Oyuncu sayısı doldu.');
+  const h = await hashPassword(pw);
+  DB.users[key] = { name, salt: h.salt, hash: h.hash, color: authHex, slot, colors: [authHex], activeColor: authHex, bonus: {}, core: null, stage: 0, fullAt: null, mine: 0, sacrificed: 0, energy: MAX_ENERGY, energyAt: Date.now(), created: Date.now(), speed: BASE_SPEED, speedLevel: 0 };
+  await saveAll(); loginAs(key);
+}
+function loginAs(key) {
+  session = key; const du = DB.users[key];
+  if (!du.dailyAt || Date.now() - du.dailyAt >= 86400000) { du.dailyAt = Date.now(); du.bonus.gunluk = (du.bonus.gunluk || 0) + 3; showToast('Günlük ödül: +3 toprak!'); }
+  saveAll(); hideAuth(); applySession(); addMsg('sys', '', `${me().name} krallığa girdi.`); setStatus('Bir kare seçip boya. İlk koyduğun kare üssün olur.'); requestRender();
+}
+function logout() { session = null; saveAll(); applySession(); setStatus('Çıkış yapıldı.'); }
+
+function upgradeCost(u) { const b = zoneBounds(u); return Math.max(1, Math.floor(Math.floor(((b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1)) / 2) * marketDiscount())); }
+function farthestOwned(u, k) {
+  const cand = [];
+  for (let i = 0; i < COUNT; i++) { const v = cells[i]; if (!v || (v >>> 24) !== u.slot) continue; const x = i % GRID, y = (i / GRID) | 0; if (x === u.core.cx && y === u.core.cy) continue; cand.push({ i, d: Math.max(Math.abs(x - u.core.cx), Math.abs(y - u.core.cy)) }); }
+  cand.sort((p, q) => q.d - p.d); return cand.slice(0, k).map(c => c.i);
+}
+function sectionCounts(u) {
+  const counts = {};
+  for (let i = 0; i < COUNT; i++) { const v = cells[i]; if (!v || (v >>> 24) !== u.slot) continue; const hex = hexOf(v & 0xFFFFFF).toUpperCase(); counts[hex] = (counts[hex] || 0) + 1; }
+  return counts;
+}
+function marketDiscount() { return Date.now() < marketEventUntil ? 0.5 : 1; }
+function speedCost(u) { return Math.max(1, Math.floor(BASE_SPEED_PRICE * Math.pow(2, u.speedLevel || 0) * marketDiscount())); }
+
+const SPEED_ITEM = {
+  id: 'speed_up', name: 'Hız güçlendirme', pickable: false,
+  describe(u) { const bad = this.check(u); if (bad) return bad; const lv = u.speedLevel || 0; return `Enerji ${(regenFor(lv) / 1000).toFixed(2)} sn → ${(regenFor(lv + 1) / 1000).toFixed(2)} sn · Bedel: ${speedCost(u)} toprak`; },
+  check(u) { if (!u.core) return 'Önce üssünü kur.'; if (u.mine - 1 < speedCost(u)) return 'Yeterli toprağın yok.'; return null; },
+  buy(u) {
+    const bad = this.check(u); if (bad) return bad; const cost = speedCost(u); const gone = farthestOwned(u, cost);
+    for (const i of gone) cells[i] = 0; u.mine -= gone.length; u.energy = curEnergy(u); u.energyAt = Date.now(); u.speedLevel = (u.speedLevel || 0) + 1; bufferDirty = true; saveSoon();
+    showToast(`Enerji yenilenme süresi ${(regenMs(u) / 1000).toFixed(2)} sn oldu.`); return null;
+  },
+};
+const MARKET_ITEMS = [
+  SPEED_ITEM,
+  {
+    id: 'zone_upgrade', name: 'Alan güçlendirme', pickable: false,
+    describe(u) { const bad = this.check(u); return bad ? bad : `${clippedSize(u)} → ${clippedSize(u, u.stage + 1)} · Bedel: ${upgradeCost(u)} toprak`; },
+    check(u) { if (!u.core) return 'Önce üssünü kur.'; if (u.mine - 1 < upgradeCost(u)) return 'Yeterli toprağın yok.'; return null; },
+    buy(u) {
+      const bad = this.check(u); if (bad) return bad; const cost = upgradeCost(u);
+      for (const i of farthestOwned(u, cost)) { cells[i] = 0; u.mine--; } u.sacrificed += cost; u.stage++; u.fullAt = null; checkFull(u); bufferDirty = true; saveSoon();
+      showToast(`Alan ${clippedSize(u)} oldu. ${cost} toprak feda edildi.`); return null;
+    },
+  },
+  {
+    id: 'color_buy', name: 'Yeni renk', pickable: true,
+    describe(u) { const bad = this.check(u); return bad ? bad : `Bedel: ${COLOR_PRICE} toprak. Bir renk seç, sonra satın al. Yeni renk ayrı bir kısım olur ve +${BONUS_MIN}-${BONUS_MAX} rastgele bonus toprak alır.`; },
+    check(u) { if (!u.core) return 'Önce üssünü kur.'; if (u.colors.length >= PALETTE.length) return 'Tüm renkler sende.'; if (u.mine - 1 < COLOR_PRICE) return `En az ${COLOR_PRICE + 1} boyalı kare gerekir.`; return null; },
+    buy(u) {
+      const bad = this.check(u); if (bad) return bad; if (!pendingPick) return 'Önce bir renk seç.'; if (u.colors.includes(pendingPick)) return 'Bu renk zaten sende.';
+      const gone = farthestOwned(u, COLOR_PRICE); for (const i of gone) cells[i] = 0; u.mine -= gone.length;
+      const bonus = randInt(BONUS_MIN, BONUS_MAX); u.colors.push(pendingPick); u.bonus[pendingPick] = bonus; u.activeColor = pendingPick; pendingPick = null; bufferDirty = true; saveSoon();
+      showToast(`Yeni renk alındı! Kısmına +${bonus} bonus toprak eklendi.`); return null;
+    },
+  },
+];
+function renderMarket() {
+  const list = $('marketList'); list.innerHTML = ''; const u = me(); if (!u) { list.textContent = 'Kara pazar için giriş yap.'; return; }
+  const counts = sectionCounts(u), sec = document.createElement('div'); sec.className = 'mdesc';
+  sec.textContent = 'Kısımların: ' + u.colors.map(h => { const name = (PALETTE.find(p => p.hex === h) || {}).name || h; return `${name} ${counts[h] || 0}${u.bonus[h] ? ` (+${u.bonus[h]} bonus)` : ''}`; }).join(' · ');
+  list.appendChild(sec);
+  for (const item of MARKET_ITEMS) {
+    const box = document.createElement('div'); box.className = 'mitem';
+    const title = document.createElement('div'); title.className = 'mtitle'; title.textContent = item.name;
+    const desc = document.createElement('div'); desc.className = 'mdesc'; desc.dataset.id = item.id; desc.textContent = item.describe(u);
+    box.append(title, desc);
+    if (item.pickable) {
+      const picker = document.createElement('div'); picker.className = 'swatches';
+      for (const p of PALETTE) { if (u.colors.includes(p.hex)) continue; const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'swatch' + (pendingPick === p.hex ? ' active' : ''); sw.style.background = p.hex; sw.title = p.name; sw.addEventListener('click', () => { pendingPick = p.hex; renderMarket(); }); picker.appendChild(sw); }
+      box.appendChild(picker);
+    }
+    const btn = document.createElement('button'); btn.className = 'btn danger'; btn.dataset.id = item.id; btn.textContent = 'Satın al'; btn.disabled = !!item.check(u);
+    confirmButton(btn, () => { const cur = me(); if (!cur) return; const err = item.buy(cur); $('marketMsg').textContent = err || ''; applySession(); renderMarket(); });
+    box.appendChild(btn); list.appendChild(box);
+  }
+}
+function refreshMarket() {
+  const u = me(); if (!u) return;
+  for (const item of MARKET_ITEMS) { const d = document.querySelector(`.mdesc[data-id="${item.id}"]`); if (d) d.textContent = item.describe(u); const b = document.querySelector(`button[data-id="${item.id}"]`); if (b) b.disabled = !!item.check(u); }
+}
+
+const HELP_LINES = ['Komutlar:', '/zar N : 1-20 arası zar atar (varsayılan 20)', '/me [eylem] : rol yapma eylemi yazar', '/konum : üs koordinatını yazar', '/help : bu listeyi gösterir', '/savas [ad] : o oyuncuya savaş ilan eder', '/baris [ad] : savaşı bitirir'];
+async function addMsg(kind, who, body) { await sb.from('game_chat').insert({ kind, who, body }); }
+let chatTab = 'general', chatPeer = null;
+function refreshPeerSel() {
+  const sel = $('peerSel'); sel.innerHTML = ''; if (!me()) return;
+  const others = Object.keys(DB.users).filter(k => k !== session && !DB.users[k].bot);
+  if (!others.length) { sel.add(new Option('Başka oyuncu yok', '')); chatPeer = null; }
+  else { others.forEach(k => sel.add(new Option(DB.users[k].name, k))); if (!others.includes(chatPeer)) chatPeer = others[0]; sel.value = chatPeer; }
+  updateWarBtn();
+}
+function updateWarBtn() {
+  const btn = $('warBtn');
+  if (!me() || !chatPeer) { btn.disabled = true; btn.textContent = '⚔ Savaş ilan et'; return; }
+  btn.disabled = false; btn.textContent = isAtWar(session, chatPeer) ? '🕊 Barış yap' : '⚔ Savaş ilan et';
+}
+async function sendPm(text) {
+  if (!chatPeer || !DB.users[chatPeer]) return setStatus('Önce bir oyuncu seç.');
+  await sb.from('game_chat').insert({ kind: 'pm', who: me().name, from_user: session, to_user: chatPeer, body: text });
+}
+
+document.querySelectorAll('.ctab').forEach((b) => b.addEventListener('click', () => {
+  chatTab = b.dataset.ct;
+  document.querySelectorAll('.ctab').forEach((x) => x.classList.toggle('on', x === b));
+  $('peerRow').classList.toggle('hidden', chatTab !== 'private');
+  if (chatTab === 'private') refreshPeerSel();
+  renderChat();
+}));
+$('peerSel').addEventListener('change', (e) => { chatPeer = e.target.value; updateWarBtn(); renderChat(); });
+$('warBtn').addEventListener('click', () => {
+  if (!chatPeer || !me()) return;
+  const on = !isAtWar(session, chatPeer);
+  setWar(session, chatPeer, on);
+  const name = DB.users[chatPeer].name;
+  addMsg('sys', '', on ? `${name} ile savaş ilan edildi!` : `${name} ile barış yapıldı.`);
+  updateWarBtn();
+});
+
+function renderChat() {
+  const log = $('log');
+  log.innerHTML = '';
+  for (const m of DB.chat) {
+    if (chatTab === 'private') {
+      if (m.kind !== 'pm' || !chatPeer) continue;
+      const pair = (m.from === session && m.to === chatPeer) || (m.from === chatPeer && m.to === session);
+      if (!pair) continue;
+    } else if (m.kind === 'pm') continue;
+    const row = document.createElement('div');
+    row.className = 'msg' + (m.kind === 'me' ? ' me' : '') + (m.kind === 'sys' ? ' sys' : '');
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.textContent = new Date(m.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    row.appendChild(time);
+    if (m.kind === 'me') row.appendChild(document.createTextNode(`* ${m.who} ${m.body}`));
+    else if (m.kind === 'sys') row.appendChild(document.createTextNode(m.body));
+    else {
+      const who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = m.who + ': ';
+      row.append(who, document.createTextNode(m.body));
+    }
+    log.appendChild(row);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+
+function sendChat(raw) {
+  const text = raw.trim();
+  if (!text) return;
+  const u = me();
+  if (!u) return setStatus('Sohbet için önce giriş yap.');
+  const name = u.name;
+
+  if (text[0] === '/') {
+    const [cmd, ...rest] = text.slice(1).split(/\s+/);
+    const arg = rest.join(' ').trim();
+    if (cmd === 'help') return HELP_LINES.forEach((l) => {
+      DB.chat.push({ kind: 'sys', who: '', body: l, t: new Date().toISOString() });
+      renderChat();
+    });
+    if (cmd === 'savas' || cmd === 'savaş' || cmd === 'baris' || cmd === 'barış') {
+      if (!arg) return setStatus(`Kullanım: /${cmd} [ad]`);
+      const key = arg.toLowerCase();
+      const target = DB.users[key];
+      if (!target || target.bot) return setStatus('Böyle bir oyuncu yok.');
+      if (key === session) return setStatus('Kendinle savaşamazsın.');
+      const on = cmd.startsWith('sava');
+      setWar(session, key, on);
+      return addMsg('sys', '', on ? `${target.name} ile savaş ilan edildi!` : `${target.name} ile barış yapıldı.`);
+    }
+    if (cmd === 'zar') {
+      const n = arg ? parseInt(arg, 10) : 20;
+      if (!(n >= 1 && n <= 20)) return setStatus('Kullanım: /zar 1-20');
+      return addMsg('msg', name, `🎲 1-${n} zar attı: ${randInt(1, n)}`);
+    }
+    if (cmd === 'me') {
+      if (!arg) return setStatus('Kullanım: /me [eylem]');
+      return addMsg('me', name, arg);
+    }
+    if (cmd === 'konum') {
+      if (!u.core) return setStatus('Henüz üssün yok.');
+      return addMsg('msg', name, `📍 Üssüm: ${u.core.cx}, ${u.core.cy}`);
+    }
+    return setStatus('Bilinmeyen komut. Yardım için /help yaz.');
+  }
+  if (chatTab === 'private') return sendPm(text);
+  addMsg('msg', name, text);
+}
+
+$('chatForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('chatInput');
+  const text = input.value;
+  input.value = '';
+  sendChat(text);
+});
+
+function renderBoard() {
+  $('boardText').textContent = DB.board || DEFAULT_BOARD;
+  $('boardEdit').value = DB.board;
+}
+$('boardSave').addEventListener('click', () => {
+  if (!me()) return setStatus('Görev panosunu düzenlemek için giriş yap.');
+  DB.board = $('boardEdit').value.trim();
+  saveSoon();
+  renderBoard();
+  showToast('Görev panosu güncellendi.');
+});
+
+setNav();
+resize();
+fitMap();
+initOnline();
+
+setInterval(() => {
+  let changed = false;
+  for (const u of Object.values(DB.users)) {
+    const before = u.stage;
+    tickGrowth(u);
+    if (u.stage !== before) changed = true;
+  }
+  if (changed) bufferDirty = true;
+  const now = Date.now();
+  if (now >= nextEventAt) {
+    marketEventUntil = now + EVENT_LEN_MS;
+    nextEventAt = now + EVENT_EVERY_MS;
+    showToast('Sakin pazar başladı! 60 sn boyunca güçlendirmeler ucuz.');
+  }
+  if (isOpen('market')) refreshMarket();
+  requestRender();
+}, 250);
+</script>
+</body>
+</html>
